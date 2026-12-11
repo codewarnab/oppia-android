@@ -82,7 +82,6 @@ class UrlImageParser private constructor(
     }
     val imageUrl = "$gcsPrefix/$gcsResourceName/$imagePath"
     val proxyDrawable = ProxyDrawable()
-    // TODO(#1039): Introduce custom type OppiaImage for rendering Bitmap and Svg.
     val isSvg = machineLocale.run {
       imageUrl.endsWithIgnoreCase("svg") || imageUrl.endsWithIgnoreCase("svgz")
     }
@@ -94,7 +93,7 @@ class UrlImageParser private constructor(
 
     return when (adjustedType) {
       INLINE_TEXT_IMAGE -> {
-        imageLoader.loadTextSvg(
+        imageLoader.loadSvg(
           imageUrl,
           createCustomTarget(proxyDrawable) {
             AutoAdjustingImageTarget.InlineTextImage.createForSvg(it)
@@ -103,22 +102,13 @@ class UrlImageParser private constructor(
         proxyDrawable
       }
       BLOCK_IMAGE -> {
+        val target = createCustomTarget(
+          proxyDrawable, AutoAdjustingImageTarget.BlockImageTarget.OppiaImageTarget::create
+        )
         if (isSvg) {
-          imageLoader.loadBlockSvg(
-            imageUrl,
-            createCustomTarget(
-              proxyDrawable,
-              AutoAdjustingImageTarget.BlockImageTarget.SvgTarget::create
-            )
-          )
+          imageLoader.loadSvg(imageUrl, target)
         } else {
-          imageLoader.loadBitmap(
-            imageUrl,
-            createCustomTarget(
-              proxyDrawable,
-              AutoAdjustingImageTarget.BlockImageTarget.BitmapTarget::create
-            )
-          )
+          imageLoader.loadBitmap(imageUrl, target)
         }
         proxyDrawable
       }
@@ -335,18 +325,21 @@ class UrlImageParser private constructor(
         )
       }
 
-      /** A [BlockImageTarget] used to load & arrange SVGs. */
-      internal class SvgTarget(
+      /** A [BlockImageTarget] used to load & arrange [OppiaImage]s (either bitmaps or SVGs). */
+      internal class OppiaImageTarget(
         targetConfiguration: TargetConfiguration
-      ) : BlockImageTarget<BlockPictureDrawable, BlockPictureDrawable>(
-        targetConfiguration, autoResizeImage = true
-      ) {
-        override fun retrieveDrawable(resource: BlockPictureDrawable): BlockPictureDrawable =
-          resource
+      ) : BlockImageTarget<OppiaImage, Drawable>(targetConfiguration, autoResizeImage = true) {
+        override fun retrieveDrawable(resource: OppiaImage): Drawable {
+          return when (resource) {
+            is OppiaImage.BitmapImage -> BitmapDrawable(context.resources, resource.bitmap)
+            is OppiaImage.SvgImage -> BlockPictureDrawable(context, resource.svg)
+          }
+        }
 
         companion object {
-          /** Returns a new [SvgTarget] for the specified configuration. */
-          fun create(targetConfiguration: TargetConfiguration) = SvgTarget(targetConfiguration)
+          /** Returns a new [OppiaImageTarget] for the specified configuration. */
+          fun create(targetConfiguration: TargetConfiguration) =
+            OppiaImageTarget(targetConfiguration)
         }
       }
 
@@ -395,10 +388,17 @@ class UrlImageParser private constructor(
         /** Returns a new [InlineTextImage] for the specified SVG configuration. */
         fun createForSvg(
           targetConfiguration: TargetConfiguration
-        ): InlineTextImage<TextPictureDrawable, TextPictureDrawable> {
+        ): InlineTextImage<OppiaImage, TextPictureDrawable> {
           return InlineTextImage(
             targetConfiguration,
-            computeDrawable = { it },
+            computeDrawable = { image ->
+              when (image) {
+                is OppiaImage.SvgImage ->
+                  TextPictureDrawable(targetConfiguration.context, image.svg)
+                is OppiaImage.BitmapImage ->
+                  error("In-line images must be SVGs, but a bitmap was loaded.")
+              }
+            },
             computeDimensions = { drawable, textView ->
               drawable.computeTextPicture(textView.paint)
             }

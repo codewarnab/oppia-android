@@ -79,7 +79,7 @@ class UrlImageParserTest {
   fun testGetDrawable_svg_loadsSvgBlockImage() {
     urlImageParser.getDrawable("test_image.svg")
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -101,7 +101,7 @@ class UrlImageParserTest {
 
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    val loadedSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedSvgs = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedSvgs).hasSize(1)
     assertThat(loadedSvgs.first()).contains("test_image.svg")
   }
@@ -113,7 +113,7 @@ class UrlImageParserTest {
 
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    val loadedSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedSvgs = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedSvgs).hasSize(1)
     assertThat(loadedSvgs.first()).contains("test_image.svgz")
   }
@@ -149,7 +149,7 @@ class UrlImageParserTest {
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
-    val loadedBlockSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBlockSvgs = testGlideImageLoader.getLoadedSvgs()
 
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBlockSvgs).hasSize(2)
@@ -162,7 +162,7 @@ class UrlImageParserTest {
   fun testGetDrawable_svgz_loadsSvgzBlockImage() {
     urlImageParser.getDrawable("test_image.svgz")
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }
@@ -192,7 +192,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svg_blockType_loadsSvgBlockImage() {
     urlImageParser.loadDrawable("test_image.svg", BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -201,7 +201,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svgz_blockType_loadsSvgzBlockImage() {
     urlImageParser.loadDrawable("test_image.svgz", BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }
@@ -211,7 +211,7 @@ class UrlImageParserTest {
     urlImageParser.loadDrawable("test_image.svg", INLINE_TEXT_IMAGE)
 
     // The request to load the bitmap inline is ignored since inline bitmaps aren't supported.
-    val loadedBitmaps = testGlideImageLoader.getLoadedTextSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -221,7 +221,7 @@ class UrlImageParserTest {
     urlImageParser.loadDrawable("test_image.svgz", INLINE_TEXT_IMAGE)
 
     // The request to load the bitmap inline is ignored since inline bitmaps aren't supported.
-    val loadedBitmaps = testGlideImageLoader.getLoadedTextSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedSvgs()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }

@@ -147,7 +147,7 @@ class ImageRegionSelectionInteractionView @JvmOverloads constructor(
     }
     val imageUrl = "$gcsPrefix/$resourceBucketName/$imageName"
     if (machineLocale.run { imageUrl.endsWithIgnoreCase("svg") }) {
-      imageLoader.loadBlockSvg(imageUrl, ImageViewTarget(this))
+      imageLoader.loadSvg(imageUrl, ImageViewTarget(this))
     } else {
       imageLoader.loadBitmap(imageUrl, ImageViewTarget(this))
     }

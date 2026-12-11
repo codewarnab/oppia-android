@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import org.oppia.android.util.parser.math.MathModel
-import org.oppia.android.util.parser.svg.BlockPictureDrawable
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,13 +18,12 @@ class TestGlideImageLoader @Inject constructor(
 ) : ImageLoader {
   private val availableBitmaps = mutableMapOf<String, Int>()
   private val loadedBitmaps = mutableListOf<String>()
-  private val loadedBlockSvgs = mutableListOf<String>()
-  private val loadedTextSvgs = mutableListOf<String>()
+  private val loadedSvgs = mutableListOf<String>()
   private val loadedMathDrawables = mutableListOf<MathModel>()
 
   override fun loadBitmap(
     imageUrl: String,
-    target: ImageTarget<Bitmap>,
+    target: ImageTarget<OppiaImage>,
     transformations: List<ImageTransformation>
   ) {
     loadedBitmaps += imageUrl
@@ -38,22 +36,13 @@ class TestGlideImageLoader @Inject constructor(
     } else glideImageLoader.loadBitmap(imageUrl, target, transformations)
   }
 
-  override fun loadBlockSvg(
+  override fun loadSvg(
     imageUrl: String,
-    target: ImageTarget<BlockPictureDrawable>,
+    target: ImageTarget<OppiaImage>,
     transformations: List<ImageTransformation>
   ) {
-    loadedBlockSvgs += imageUrl
-    glideImageLoader.loadBlockSvg(imageUrl, target, transformations)
-  }
-
-  override fun loadTextSvg(
-    imageUrl: String,
-    target: ImageTarget<TextPictureDrawable>,
-    transformations: List<ImageTransformation>
-  ) {
-    loadedTextSvgs += imageUrl
-    glideImageLoader.loadTextSvg(imageUrl, target, transformations)
+    loadedSvgs += imageUrl
+    glideImageLoader.loadSvg(imageUrl, target, transformations)
   }
 
   /**
@@ -106,17 +95,8 @@ class TestGlideImageLoader @Inject constructor(
    */
   fun getLoadedBitmaps(): List<String> = loadedBitmaps
 
-  /**
-   * Returns the list of image URLs that have been loaded as SVGs (in block format) since the start
-   * of the application.
-   */
-  fun getLoadedBlockSvgs(): List<String> = loadedBlockSvgs
-
-  /**
-   * Returns the list of image URLs that have been loaded as SVGs (in inline text format) since the
-   * start of the application.
-   */
-  fun getLoadedTextSvgs(): List<String> = loadedTextSvgs
+  /** Returns the list of image URLs that have been loaded as SVGs since the start of the app. */
+  fun getLoadedSvgs(): List<String> = loadedSvgs
 
   /** Returns the list of renderable math LaTeX [MathModel]s that have been loaded as drawables. */
   fun getLoadedMathDrawables(): List<MathModel> = loadedMathDrawables

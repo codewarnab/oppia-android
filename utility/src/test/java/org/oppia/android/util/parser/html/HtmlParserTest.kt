@@ -719,7 +719,7 @@ class HtmlParserTest {
         textView.text = htmlResult
       }
 
-      val loadedBlockImages = testGlideImageLoader.getLoadedBlockSvgs()
+      val loadedBlockImages = testGlideImageLoader.getLoadedSvgs()
       assertThat(loadedBlockImages).hasSize(1)
       assertThat(loadedBlockImages.first()).contains("test.svg")
     }

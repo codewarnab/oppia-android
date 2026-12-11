@@ -2,8 +2,10 @@ package org.oppia.android.util.parser.image
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.widget.ImageView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestBuilder
 import com.bumptech.glide.load.Transformation
@@ -17,7 +19,6 @@ import org.oppia.android.util.parser.svg.BlockPictureDrawable
 import org.oppia.android.util.parser.svg.ScalableVectorGraphic
 import org.oppia.android.util.parser.svg.SvgBlurTransformation
 import org.oppia.android.util.parser.svg.SvgDecoder
-import org.oppia.android.util.parser.svg.SvgPictureDrawable
 import org.oppia.android.util.platformparameter.LoadImagesFromAssets
 import org.oppia.android.util.platformparameter.PlatformParameterValue
 import java.security.MessageDigest
@@ -37,27 +38,33 @@ class GlideImageLoader @Inject constructor(
 
   override fun loadBitmap(
     imageUrl: String,
-    target: ImageTarget<Bitmap>,
+    target: ImageTarget<OppiaImage>,
     transformations: List<ImageTransformation>
   ) {
     glide
-      .asBitmap()
+      .`as`(OppiaImage.BitmapImage::class.java)
       .load(loadImage(imageUrl))
       .transform(*transformations.toBitmapGlideTransformations().toTypedArray())
-      .intoTarget(target)
+      .asOppiaImageRequest()
+      .intoOppiaImageTarget(target)
   }
 
-  override fun loadBlockSvg(
+  override fun loadSvg(
     imageUrl: String,
-    target: ImageTarget<BlockPictureDrawable>,
+    target: ImageTarget<OppiaImage>,
     transformations: List<ImageTransformation>
-  ) = loadSvgWithGlide(imageUrl, target, transformations)
-
-  override fun loadTextSvg(
-    imageUrl: String,
-    target: ImageTarget<TextPictureDrawable>,
-    transformations: List<ImageTransformation>
-  ) = loadSvgWithGlide(imageUrl, target, transformations)
+  ) {
+    // TODO(#45): Ensure the image caching flow is properly hooked up.
+    glide
+      .`as`(OppiaImage.SvgImage::class.java)
+      .fitCenter()
+      .apply(RequestOptions.diskCacheStrategyOf(DiskCacheStrategy.NONE))
+      .apply(SvgDecoder.createLoadSvgFromPipelineOption())
+      .load(loadImage(imageUrl))
+      .transformWithAll(transformations.toPictureGlideTransformations(imageUrl))
+      .asOppiaImageRequest()
+      .intoOppiaImageTarget(target)
+  }
 
   override fun loadDrawable(
     imageDrawableResId: Int,
@@ -84,22 +91,6 @@ class GlideImageLoader @Inject constructor(
       .intoTarget(target)
   }
 
-  private inline fun <reified T : SvgPictureDrawable> loadSvgWithGlide(
-    imageUrl: String,
-    target: ImageTarget<T>,
-    transformations: List<ImageTransformation>
-  ) {
-    // TODO(#45): Ensure the image caching flow is properly hooked up.
-    glide
-      .`as`(T::class.java)
-      .fitCenter()
-      .apply(RequestOptions.diskCacheStrategyOf(DiskCacheStrategy.NONE))
-      .apply(SvgDecoder.createLoadSvgFromPipelineOption())
-      .load(loadImage(imageUrl))
-      .transformWithAll(transformations.toPictureGlideTransformations(imageUrl))
-      .intoTarget(target)
-  }
-
   private fun loadImage(imageUrl: String): Any = when {
     loadImagesFromAssets.value -> object : ImageAssetFetcher {
       override fun fetchImage(): ByteArray =
@@ -113,6 +104,53 @@ class GlideImageLoader @Inject constructor(
   private fun <T> RequestBuilder<T>.intoTarget(target: ImageTarget<T>) = when (target) {
     is CustomImageTarget -> into(target.customTarget)
     is ImageViewTarget -> into(target.imageView)
+  }
+
+  // Requesting the specific subtype (rather than OppiaImage) ensures Glide only considers the
+  // matching decode path. Widening afterwards is safe since every subtype is an OppiaImage.
+  @Suppress("UNCHECKED_CAST")
+  private fun RequestBuilder<out OppiaImage>.asOppiaImageRequest(): RequestBuilder<OppiaImage> =
+    this as RequestBuilder<OppiaImage>
+
+  private fun RequestBuilder<OppiaImage>.intoOppiaImageTarget(target: ImageTarget<OppiaImage>) {
+    when (target) {
+      is CustomImageTarget -> into(target.customTarget)
+      is ImageViewTarget -> {
+        applyScaleTypeOf(target.imageView).into(OppiaImageViewTarget(target.imageView))
+      }
+    }
+  }
+
+  // Glide only applies an ImageView's scale type automatically when loading a Bitmap or Drawable
+  // directly into the view (see RequestBuilder.into(ImageView)), so it's mirrored here.
+  private fun RequestBuilder<OppiaImage>.applyScaleTypeOf(
+    imageView: ImageView
+  ): RequestBuilder<OppiaImage> {
+    if (isTransformationSet || !isTransformationAllowed) return this
+    return when (imageView.scaleType) {
+      ImageView.ScaleType.CENTER_CROP -> optionalCenterCrop()
+      ImageView.ScaleType.CENTER_INSIDE -> optionalCenterInside()
+      ImageView.ScaleType.FIT_CENTER,
+      ImageView.ScaleType.FIT_START,
+      ImageView.ScaleType.FIT_END -> optionalFitCenter()
+      ImageView.ScaleType.FIT_XY -> optionalCenterInside()
+      else -> this
+    }
+  }
+
+  /** A Glide [ImageView] target that renders [OppiaImage]s as drawables. */
+  private class OppiaImageViewTarget(
+    imageView: ImageView
+  ) : com.bumptech.glide.request.target.ImageViewTarget<OppiaImage>(imageView) {
+    override fun setResource(resource: OppiaImage?) {
+      view.setImageDrawable(
+        when (resource) {
+          is OppiaImage.BitmapImage -> BitmapDrawable(view.resources, resource.bitmap)
+          is OppiaImage.SvgImage -> BlockPictureDrawable(view.context, resource.svg)
+          null -> null
+        }
+      )
+    }
   }
 
   private fun <T> RequestBuilder<T>.transformWithAll(
