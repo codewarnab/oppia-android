@@ -2,6 +2,7 @@ package org.oppia.android.util.parser.image
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule
@@ -23,6 +24,16 @@ import java.nio.ByteBuffer
 @GlideModule
 class RepositoryGlideModule : AppGlideModule() {
   override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
+    registry.register(
+      Bitmap::class.java,
+      OppiaImage.BitmapImage::class.java,
+      BitmapImageTranscoder()
+    )
+    registry.register(
+      ScalableVectorGraphic::class.java,
+      OppiaImage.SvgImage::class.java,
+      SvgImageTranscoder()
+    )
     // TODO(#1039): Introduce custom type OppiaImage for rendering Bitmap and Svg.
     registry.register(
       ScalableVectorGraphic::class.java,
