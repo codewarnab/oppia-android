@@ -70,7 +70,7 @@ class UrlImageParserTest {
   fun testGetDrawable_bitmap_loadsBitmapImage() {
     urlImageParser.getDrawable("test_image.png")
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.png")
   }
@@ -79,7 +79,7 @@ class UrlImageParserTest {
   fun testGetDrawable_svg_loadsSvgBlockImage() {
     urlImageParser.getDrawable("test_image.svg")
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -89,7 +89,7 @@ class UrlImageParserTest {
     val imageUrl = "https://example.com/test_image.png"
     urlImageParser.loadDrawable(imageUrl, BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.png")
   }
@@ -101,7 +101,7 @@ class UrlImageParserTest {
 
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    val loadedSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedSvgs = testGlideImageLoader.getLoadedImages()
     assertThat(loadedSvgs).hasSize(1)
     assertThat(loadedSvgs.first()).contains("test_image.svg")
   }
@@ -113,7 +113,7 @@ class UrlImageParserTest {
 
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    val loadedSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedSvgs = testGlideImageLoader.getLoadedImages()
     assertThat(loadedSvgs).hasSize(1)
     assertThat(loadedSvgs.first()).contains("test_image.svgz")
   }
@@ -148,21 +148,19 @@ class UrlImageParserTest {
 
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
-    val loadedBlockSvgs = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedImages = testGlideImageLoader.getLoadedImages()
 
-    assertThat(loadedBitmaps).hasSize(1)
-    assertThat(loadedBlockSvgs).hasSize(2)
-    assertThat(loadedBitmaps.first()).contains("test_image1.png")
-    assertThat(loadedBlockSvgs.first()).contains("test_image2.svg")
-    assertThat(loadedBlockSvgs[1]).contains("test_image3.svgz")
+    assertThat(loadedImages).hasSize(3)
+    assertThat(loadedImages[0]).contains("test_image1.png")
+    assertThat(loadedImages[1]).contains("test_image2.svg")
+    assertThat(loadedImages[2]).contains("test_image3.svgz")
   }
 
   @Test
   fun testGetDrawable_svgz_loadsSvgzBlockImage() {
     urlImageParser.getDrawable("test_image.svgz")
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }
@@ -171,7 +169,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_bitmap_blockType_loadsBitmapImage() {
     urlImageParser.loadDrawable("test_image.png", BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.png")
   }
@@ -180,10 +178,9 @@ class UrlImageParserTest {
   fun testLoadDrawable_bitmap_inlineType_loadsBitmapImage() {
     urlImageParser.loadDrawable("test_image.png", INLINE_TEXT_IMAGE)
 
-    // The request to load the bitmap inline is ignored since inline bitmaps aren't supported. The
-    // bitmap is instead loaded in block format.
-    // TODO(#3085): Introduce test for verifying that the warning log is logged in this case.
-    val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
+    // The image type is only known once it's decoded, so the image is requested as in-line and is
+    // shown at its decoded size if it turns out to be a bitmap.
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.png")
   }
@@ -192,7 +189,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svg_blockType_loadsSvgBlockImage() {
     urlImageParser.loadDrawable("test_image.svg", BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -201,7 +198,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svgz_blockType_loadsSvgzBlockImage() {
     urlImageParser.loadDrawable("test_image.svgz", BLOCK_IMAGE)
 
-    val loadedBitmaps = testGlideImageLoader.getLoadedBlockSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }
@@ -210,8 +207,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svg_inlineType_loadsSvgTextImage() {
     urlImageParser.loadDrawable("test_image.svg", INLINE_TEXT_IMAGE)
 
-    // The request to load the bitmap inline is ignored since inline bitmaps aren't supported.
-    val loadedBitmaps = testGlideImageLoader.getLoadedTextSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svg")
   }
@@ -220,8 +216,7 @@ class UrlImageParserTest {
   fun testLoadDrawable_svgz_inlineType_loadsSvgzTextImage() {
     urlImageParser.loadDrawable("test_image.svgz", INLINE_TEXT_IMAGE)
 
-    // The request to load the bitmap inline is ignored since inline bitmaps aren't supported.
-    val loadedBitmaps = testGlideImageLoader.getLoadedTextSvgs()
+    val loadedBitmaps = testGlideImageLoader.getLoadedImages()
     assertThat(loadedBitmaps).hasSize(1)
     assertThat(loadedBitmaps.first()).contains("test_image.svgz")
   }

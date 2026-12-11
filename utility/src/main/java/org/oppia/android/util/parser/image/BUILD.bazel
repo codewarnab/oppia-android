@@ -70,6 +70,7 @@ kt_android_library(
     ],
     visibility = ["//:oppia_testing_visibility"],
     deps = [
+        ":oppia_image",
         ":image_asset_fetcher",
         ":image_loader",
         ":image_targets",
@@ -117,6 +118,7 @@ kt_android_library(
         "//:oppia_testing_visibility",
     ],
     deps = [
+        ":oppia_image",
         ":glide_image_loader",
         ":image_loader",
         ":text_picture_drawable",
@@ -192,10 +194,8 @@ kt_android_library(
         "//utility/src/main/java/org/oppia/android/util/caching:asset_repository",
         "//utility/src/main/java/org/oppia/android/util/parser/math:math_bitmap_model_loader",
         "//utility/src/main/java/org/oppia/android/util/parser/svg:block_picture_drawable",
-        "//utility/src/main/java/org/oppia/android/util/parser/svg:block_svg_drawable_transcoder",
         "//utility/src/main/java/org/oppia/android/util/parser/svg:scalable_vector_graphic",
         "//utility/src/main/java/org/oppia/android/util/parser/svg:svg_decoder",
-        "//utility/src/main/java/org/oppia/android/util/parser/svg:text_svg_drawable_transcoder",
     ],
 )
 
@@ -231,6 +231,7 @@ kt_android_library(
         "//:oppia_api_visibility",
     ],
     deps = [
+        ":oppia_image",
         ":image_targets",
         ":text_picture_drawable",
         "//third_party:androidx_annotation_annotation",
@@ -248,6 +249,7 @@ kt_android_library(
         "//:oppia_testing_visibility",
     ],
     deps = [
+        ":oppia_image",
         ":image_loader",
         ":image_parsing_annonations",
         ":image_targets",
@@ -255,7 +257,6 @@ kt_android_library(
         "//third_party:com_github_bumptech_glide_glide",
         "//third_party:javax_inject_javax_inject",
         "//utility",
-        "//utility/src/main/java/org/oppia/android/util/logging:console_logger",
         "//utility/src/main/java/org/oppia/android/util/parser/html:custom_html_content_handler",
         "//utility/src/main/java/org/oppia/android/util/parser/svg:block_picture_drawable",
     ],

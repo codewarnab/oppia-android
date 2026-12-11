@@ -20,7 +20,6 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import org.oppia.android.util.R
 import org.oppia.android.util.locale.OppiaLocale
-import org.oppia.android.util.logging.ConsoleLogger
 import org.oppia.android.util.parser.html.CustomHtmlContentHandler.ImageRetriever
 import org.oppia.android.util.parser.html.CustomHtmlContentHandler.ImageRetriever.Type.BLOCK_IMAGE
 import org.oppia.android.util.parser.html.CustomHtmlContentHandler.ImageRetriever.Type.INLINE_TEXT_IMAGE
@@ -59,7 +58,6 @@ class UrlImageParser private constructor(
   private val entityId: String,
   private val imageCenterAlign: Boolean,
   private val imageLoader: ImageLoader,
-  private val consoleLogger: ConsoleLogger,
   private val machineLocale: OppiaLocale.MachineLocale
 ) : Html.ImageGetter, ImageRetriever {
   private val diagonalPixelsPerInch by lazy {
@@ -82,47 +80,19 @@ class UrlImageParser private constructor(
     }
     val imageUrl = "$gcsPrefix/$gcsResourceName/$imagePath"
     val proxyDrawable = ProxyDrawable()
-    // TODO(#1039): Introduce custom type OppiaImage for rendering Bitmap and Svg.
-    val isSvg = machineLocale.run {
-      imageUrl.endsWithIgnoreCase("svg") || imageUrl.endsWithIgnoreCase("svgz")
-    }
-    val adjustedType = if (type == INLINE_TEXT_IMAGE && !isSvg) {
-      // Treat non-svg in-line images as block, instead, since only SVG is supported.
-      consoleLogger.w("UrlImageParser", "Forcing image $filename to block image")
-      BLOCK_IMAGE
-    } else type
-
-    return when (adjustedType) {
-      INLINE_TEXT_IMAGE -> {
-        imageLoader.loadTextSvg(
-          imageUrl,
-          createCustomTarget(proxyDrawable) {
-            AutoAdjustingImageTarget.InlineTextImage.createForSvg(it)
-          }
-        )
-        proxyDrawable
-      }
-      BLOCK_IMAGE -> {
-        if (isSvg) {
-          imageLoader.loadBlockSvg(
-            imageUrl,
-            createCustomTarget(
-              proxyDrawable,
-              AutoAdjustingImageTarget.BlockImageTarget.SvgTarget::create
-            )
-          )
-        } else {
-          imageLoader.loadBitmap(
-            imageUrl,
-            createCustomTarget(
-              proxyDrawable,
-              AutoAdjustingImageTarget.BlockImageTarget.BitmapTarget::create
-            )
-          )
+    // The image type (bitmap or SVG) is detected from the image's contents when it's loaded.
+    imageLoader.loadImage(
+      imageUrl,
+      when (type) {
+        INLINE_TEXT_IMAGE -> createCustomTarget(proxyDrawable) {
+          AutoAdjustingImageTarget.InlineTextImage.createForImage(it)
         }
-        proxyDrawable
+        BLOCK_IMAGE -> createCustomTarget(
+          proxyDrawable, AutoAdjustingImageTarget.BlockImageTarget.OppiaImageTarget::create
+        )
       }
-    }
+    )
+    return proxyDrawable
   }
 
   override fun loadMathDrawable(
@@ -335,18 +305,21 @@ class UrlImageParser private constructor(
         )
       }
 
-      /** A [BlockImageTarget] used to load & arrange SVGs. */
-      internal class SvgTarget(
+      /** A [BlockImageTarget] used to load & arrange [OppiaImage]s (either bitmaps or SVGs). */
+      internal class OppiaImageTarget(
         targetConfiguration: TargetConfiguration
-      ) : BlockImageTarget<BlockPictureDrawable, BlockPictureDrawable>(
-        targetConfiguration, autoResizeImage = true
-      ) {
-        override fun retrieveDrawable(resource: BlockPictureDrawable): BlockPictureDrawable =
-          resource
+      ) : BlockImageTarget<OppiaImage, Drawable>(targetConfiguration, autoResizeImage = true) {
+        override fun retrieveDrawable(resource: OppiaImage): Drawable {
+          return when (resource) {
+            is OppiaImage.BitmapImage -> BitmapDrawable(context.resources, resource.bitmap)
+            is OppiaImage.SvgImage -> BlockPictureDrawable(context, resource.svg)
+          }
+        }
 
         companion object {
-          /** Returns a new [SvgTarget] for the specified configuration. */
-          fun create(targetConfiguration: TargetConfiguration) = SvgTarget(targetConfiguration)
+          /** Returns a new [OppiaImageTarget] for the specified configuration. */
+          fun create(targetConfiguration: TargetConfiguration) =
+            OppiaImageTarget(targetConfiguration)
         }
       }
 
@@ -392,15 +365,26 @@ class UrlImageParser private constructor(
       }
 
       companion object {
-        /** Returns a new [InlineTextImage] for the specified SVG configuration. */
-        fun createForSvg(
+        /**
+         * Returns a new [InlineTextImage] for the specified image configuration. SVGs are sized to
+         * the surrounding text. Bitmaps are shown at their decoded size since they can't be
+         * re-rendered for the text's font metrics.
+         */
+        fun createForImage(
           targetConfiguration: TargetConfiguration
-        ): InlineTextImage<TextPictureDrawable, TextPictureDrawable> {
+        ): InlineTextImage<OppiaImage, Drawable> {
           return InlineTextImage(
             targetConfiguration,
-            computeDrawable = { it },
+            computeDrawable = { image ->
+              when (image) {
+                is OppiaImage.SvgImage ->
+                  TextPictureDrawable(targetConfiguration.context, image.svg)
+                is OppiaImage.BitmapImage ->
+                  BitmapDrawable(targetConfiguration.context.resources, image.bitmap)
+              }
+            },
             computeDimensions = { drawable, textView ->
-              drawable.computeTextPicture(textView.paint)
+              if (drawable is TextPictureDrawable) drawable.computeTextPicture(textView.paint)
             }
           )
         }
@@ -481,7 +465,6 @@ class UrlImageParser private constructor(
     @DefaultGcsPrefix private val gcsPrefix: String,
     @ImageDownloadUrlTemplate private val imageDownloadUrlTemplate: String,
     private val imageLoader: ImageLoader,
-    private val consoleLogger: ConsoleLogger,
     private val machineLocale: OppiaLocale.MachineLocale
   ) {
     /**
@@ -515,7 +498,6 @@ class UrlImageParser private constructor(
         entityId,
         imageCenterAlign,
         imageLoader,
-        consoleLogger,
         machineLocale
       )
     }

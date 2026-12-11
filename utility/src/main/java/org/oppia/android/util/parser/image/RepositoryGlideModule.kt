@@ -9,11 +9,8 @@ import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.module.AppGlideModule
 import org.oppia.android.util.parser.math.MathBitmapModelLoader
 import org.oppia.android.util.parser.math.MathModel
-import org.oppia.android.util.parser.svg.BlockPictureDrawable
-import org.oppia.android.util.parser.svg.BlockSvgDrawableTranscoder
 import org.oppia.android.util.parser.svg.ScalableVectorGraphic
 import org.oppia.android.util.parser.svg.SvgDecoder
-import org.oppia.android.util.parser.svg.TextSvgDrawableTranscoder
 import java.io.InputStream
 import java.nio.ByteBuffer
 
@@ -34,19 +31,10 @@ class RepositoryGlideModule : AppGlideModule() {
       OppiaImage.SvgImage::class.java,
       SvgImageTranscoder()
     )
-    // TODO(#1039): Introduce custom type OppiaImage for rendering Bitmap and Svg.
-    registry.register(
-      ScalableVectorGraphic::class.java,
-      TextPictureDrawable::class.java,
-      TextSvgDrawableTranscoder(context)
-    )
-    registry.register(
-      ScalableVectorGraphic::class.java,
-      BlockPictureDrawable::class.java,
-      BlockSvgDrawableTranscoder(context)
-    )
 
-    registry.append(InputStream::class.java, ScalableVectorGraphic::class.java, SvgDecoder())
+    // The SVG decoder is prepended so that it's tried before Glide's bitmap decoders. It only handles
+    // streams whose contents look like SVGs, so other image types fall through to the bitmap path.
+    registry.prepend(InputStream::class.java, ScalableVectorGraphic::class.java, SvgDecoder())
     registry.append(
       ImageAssetFetcher::class.java,
       InputStream::class.java,

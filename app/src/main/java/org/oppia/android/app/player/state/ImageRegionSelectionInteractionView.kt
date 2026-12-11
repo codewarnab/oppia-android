@@ -146,11 +146,7 @@ class ImageRegionSelectionInteractionView @JvmOverloads constructor(
       imageDownloadUrlTemplate.formatForMachines(entityType, entityId, imageUrl)
     }
     val imageUrl = "$gcsPrefix/$resourceBucketName/$imageName"
-    if (machineLocale.run { imageUrl.endsWithIgnoreCase("svg") }) {
-      imageLoader.loadBlockSvg(imageUrl, ImageViewTarget(this))
-    } else {
-      imageLoader.loadBitmap(imageUrl, ImageViewTarget(this))
-    }
+    imageLoader.loadImage(imageUrl, ImageViewTarget(this))
   }
 
   private fun performAttachment(areasImage: ClickableAreasImage) {

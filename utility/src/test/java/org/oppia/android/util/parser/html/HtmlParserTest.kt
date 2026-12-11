@@ -691,7 +691,7 @@ class HtmlParserTest {
         textView.text = htmlResult
       }
 
-      val loadedBitmaps = testGlideImageLoader.getLoadedBitmaps()
+      val loadedBitmaps = testGlideImageLoader.getLoadedImages()
       assertThat(loadedBitmaps).hasSize(1)
       assertThat(loadedBitmaps.first()).contains("test.png")
     }
@@ -719,7 +719,7 @@ class HtmlParserTest {
         textView.text = htmlResult
       }
 
-      val loadedBlockImages = testGlideImageLoader.getLoadedBlockSvgs()
+      val loadedBlockImages = testGlideImageLoader.getLoadedImages()
       assertThat(loadedBlockImages).hasSize(1)
       assertThat(loadedBlockImages.first()).contains("test.svg")
     }

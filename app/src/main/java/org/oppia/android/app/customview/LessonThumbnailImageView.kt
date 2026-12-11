@@ -126,11 +126,7 @@ class LessonThumbnailImageView @JvmOverloads constructor(
       )
     }
     val imageUrl = "$gcsPrefix/$resourceBucketName/$imageName"
-    if (machineLocale.run { imageUrl.endsWithIgnoreCase("svg") }) {
-      imageLoader.loadBlockSvg(imageUrl, ImageViewTarget(this), transformations)
-    } else {
-      imageLoader.loadBitmap(imageUrl, ImageViewTarget(this), transformations)
-    }
+    imageLoader.loadImage(imageUrl, ImageViewTarget(this), transformations)
   }
 
   override fun onAttachedToWindow() {

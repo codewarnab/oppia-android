@@ -142,7 +142,7 @@ class CreateProfileFragmentPresenter @Inject constructor(
       selectedImageUri = intent.data
       selectedImage =
         checkNotNull(intent.data.toString()) { "Could not find the selected image." }
-      imageLoader.loadBitmap(
+      imageLoader.loadImage(
         selectedImage,
         ImageViewTarget(uploadImageView)
       )

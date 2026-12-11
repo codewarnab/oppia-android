@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import org.oppia.android.util.parser.math.MathModel
-import org.oppia.android.util.parser.svg.BlockPictureDrawable
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,42 +17,22 @@ class TestGlideImageLoader @Inject constructor(
   private val glideImageLoader: GlideImageLoader
 ) : ImageLoader {
   private val availableBitmaps = mutableMapOf<String, Int>()
-  private val loadedBitmaps = mutableListOf<String>()
-  private val loadedBlockSvgs = mutableListOf<String>()
-  private val loadedTextSvgs = mutableListOf<String>()
+  private val loadedImages = mutableListOf<String>()
   private val loadedMathDrawables = mutableListOf<MathModel>()
 
-  override fun loadBitmap(
+  override fun loadImage(
     imageUrl: String,
-    target: ImageTarget<Bitmap>,
+    target: ImageTarget<OppiaImage>,
     transformations: List<ImageTransformation>
   ) {
-    loadedBitmaps += imageUrl
+    loadedImages += imageUrl
     val filename = imageUrl.substringAfterLast('/')
     if (filename in availableBitmaps) {
       check(target is ImageViewTarget) {
         "Only ImageViewTarget-type loads are supported to be overwritten in TestGlideImageLoader."
       }
       target.imageView.setImageResource(availableBitmaps.getValue(filename))
-    } else glideImageLoader.loadBitmap(imageUrl, target, transformations)
-  }
-
-  override fun loadBlockSvg(
-    imageUrl: String,
-    target: ImageTarget<BlockPictureDrawable>,
-    transformations: List<ImageTransformation>
-  ) {
-    loadedBlockSvgs += imageUrl
-    glideImageLoader.loadBlockSvg(imageUrl, target, transformations)
-  }
-
-  override fun loadTextSvg(
-    imageUrl: String,
-    target: ImageTarget<TextPictureDrawable>,
-    transformations: List<ImageTransformation>
-  ) {
-    loadedTextSvgs += imageUrl
-    glideImageLoader.loadTextSvg(imageUrl, target, transformations)
+    } else glideImageLoader.loadImage(imageUrl, target, transformations)
   }
 
   /**
@@ -87,7 +66,7 @@ class TestGlideImageLoader @Inject constructor(
   }
 
   /**
-   * Sets a test bitmap to load when [loadBitmap] is called, based on a specified filename.
+   * Sets a test bitmap to load when [loadImage] is called, based on a specified filename.
    *
    * The image loaded will correspond to [imageDrawableResId] instead of being loaded from the
    * requested image URL.
@@ -101,22 +80,10 @@ class TestGlideImageLoader @Inject constructor(
   }
 
   /**
-   * Returns the list of image URLs that have been loaded as bitmaps since the start of the
-   * application.
+   * Returns the list of image URLs that have been loaded via [loadImage] since the start of the
+   * application. Note that the image type (bitmap or SVG) is only known after Glide decodes it.
    */
-  fun getLoadedBitmaps(): List<String> = loadedBitmaps
-
-  /**
-   * Returns the list of image URLs that have been loaded as SVGs (in block format) since the start
-   * of the application.
-   */
-  fun getLoadedBlockSvgs(): List<String> = loadedBlockSvgs
-
-  /**
-   * Returns the list of image URLs that have been loaded as SVGs (in inline text format) since the
-   * start of the application.
-   */
-  fun getLoadedTextSvgs(): List<String> = loadedTextSvgs
+  fun getLoadedImages(): List<String> = loadedImages
 
   /** Returns the list of renderable math LaTeX [MathModel]s that have been loaded as drawables. */
   fun getLoadedMathDrawables(): List<MathModel> = loadedMathDrawables

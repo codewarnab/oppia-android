@@ -567,7 +567,7 @@ class CreateProfileFragmentTest {
         .perform(click())
       testCoroutineDispatchers.runCurrent()
       val expectedImage = activityResult.resultData.data.toString()
-      val loadedImages = testGlideImageLoader.getLoadedBitmaps()
+      val loadedImages = testGlideImageLoader.getLoadedImages()
       assertThat(loadedImages.first()).isEqualTo(expectedImage)
     }
   }

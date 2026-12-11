@@ -1,18 +1,20 @@
 package org.oppia.android.util.parser.svg
 
-import com.bumptech.glide.load.Option
 import com.bumptech.glide.load.Options
 import com.bumptech.glide.load.ResourceDecoder
 import com.bumptech.glide.load.engine.Resource
 import com.bumptech.glide.load.resource.SimpleResource
-import com.bumptech.glide.request.RequestOptions
 import java.io.InputStream
 
-/** Decodes an SVG internal representation from an {@link InputStream}. */
+/**
+ * Decodes an SVG internal representation from an {@link InputStream}.
+ *
+ * This decoder only handles streams whose contents look like an SVG document, so it can be
+ * registered ahead of Glide's bitmap decoders and let them handle every other image type.
+ */
 class SvgDecoder : ResourceDecoder<InputStream?, ScalableVectorGraphic?> {
 
-  override fun handles(source: InputStream, options: Options): Boolean =
-    options.get(LOAD_OPPIA_SVG) ?: false
+  override fun handles(source: InputStream, options: Options): Boolean = looksLikeSvg(source)
 
   override fun decode(
     source: InputStream,
@@ -25,16 +27,24 @@ class SvgDecoder : ResourceDecoder<InputStream?, ScalableVectorGraphic?> {
   }
 
   companion object {
-    // Reference: https://stackoverflow.com/q/54360199.
-    private val LOAD_OPPIA_SVG: Option<Boolean> =
-      Option.memory(/* key= */ "load_oppia_svg", /* defaultValue= */ false)
+    /** The number of leading bytes inspected when checking whether a stream is an SVG. */
+    private const val SNIFF_BYTE_COUNT = 4096
 
     /**
-     * Returns a [RequestOptions] that, when applied to a Glide request, ensures that the input
-     * stream for that request is interpreted as an SVG. This must be used in SVG-based requests or
-     * they will not be loaded correctly.
+     * Returns whether the start of [source] looks like an SVG document. Glide rewinds the stream
+     * before decoding, so reading from it here is safe.
      */
-    fun createLoadSvgFromPipelineOption(): RequestOptions =
-      RequestOptions.option(LOAD_OPPIA_SVG, /* value= */ true)
+    fun looksLikeSvg(source: InputStream): Boolean {
+      val buffer = ByteArray(SNIFF_BYTE_COUNT)
+      var total = 0
+      while (total < buffer.size) {
+        val read = source.read(buffer, total, buffer.size - total)
+        if (read <= 0) break
+        total += read
+      }
+      val prefix = String(buffer, 0, total, Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
+      if (!prefix.startsWith("<")) return false
+      return prefix.contains("<svg", ignoreCase = true)
+    }
   }
 }
